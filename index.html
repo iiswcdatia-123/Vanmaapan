@@ -523,6 +523,9 @@ dialog.vmdlg::backdrop{background:#0008}
 .vmphg figure{margin:0;position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
 .vmphg img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.vmphg figcaption{font-size:12px;padding:4px 7px;line-height:1.3}.vmphg figcaption span{color:var(--muted)}
 .vmphg .x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:16px;line-height:1;cursor:pointer}
+
+.vmphlay{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 10px;font-size:14px}.vmphlay span{font-weight:700}.vmphlay label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#repOpts label.phlay{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#repOpts label.phlay select{width:auto;min-width:220px}
 </style>
 </head>
 <body>
@@ -655,6 +658,7 @@ dialog.vmdlg::backdrop{background:#0008}
       <div class="vmphc" id="vmPhCard">
         <div class="vmphh"><b>Field photos <span id="vmPhN"></span></b><span class="hint">Stamped photos from VanGananaa. They arrive with the data, or add them here (choose them from the phone or computer). They go in the report under "Field photographs".</span></div>
         <div class="vmphg" id="vmPhG"></div>
+        <div class="vmphlay" id="vmPhLayBox" hidden><span>In the report:</span><label><input type="radio" name="vmPhLay" value="collage" checked> Collage (up to 4 photos per plate, 2 × 2)</label><label><input type="radio" name="vmPhLay" value="single"> One photo per plate</label></div>
         <div class="btns"><label class="btn sm" for="vmPhIn">Add photos</label><input type="file" id="vmPhIn" accept="image/jpeg,image/png" multiple hidden><button class="btn sm" type="button" id="vmPhClr" hidden>Remove all</button></div>
       </div>
       <div class="status" id="status"></div>
@@ -2244,7 +2248,7 @@ $('#dlW').onclick=async()=>{if(!R){toast('No results yet.');return}if(!window.do
     else if(b.t==='fig'){const c=b.canvas;const w=b.jpg?Math.round(Math.min(560,620*c.width/c.height)):560;ch.push(new d.Paragraph({keepNext:true,alignment:d.AlignmentType.CENTER,spacing:{before:160,after:80},children:[new d.ImageRun({data:b.jpg||await canvasPng(c),transformation:{width:w,height:Math.round(w*c.height/c.width)}})]}),para(b.cap,{size:20,after:240,align:d.AlignmentType.JUSTIFIED}))}
     else if(b.t==='refs')b.a.forEach(r=>ch.push(para(r,{after:100,indent:{left:567,hanging:567},size:22})))}
   const ft=(t)=>run({t,sc:0},{size:18,color:'55625A'});
-  const footer=new d.Footer({children:[new d.Paragraph({alignment:d.AlignmentType.CENTER,children:[ft(`© © ${new Date().getFullYear()} ICAR-IISWC Research Centre, Datia  |  VanMaapan  |  ${id}  |  Page `),new d.TextRun({children:[d.PageNumber.CURRENT],font:TNR,size:18,color:'55625A'}),ft(' of '),new d.TextRun({children:[d.PageNumber.TOTAL_PAGES],font:TNR,size:18,color:'55625A'})]})]});
+  const footer=new d.Footer({children:[new d.Paragraph({alignment:d.AlignmentType.CENTER,children:[ft(`© ${new Date().getFullYear()} ICAR-IISWC Research Centre, Datia  |  VanMaapan  |  ${id}  |  Page `),new d.TextRun({children:[d.PageNumber.CURRENT],font:TNR,size:18,color:'55625A'}),ft(' of '),new d.TextRun({children:[d.PageNumber.TOTAL_PAGES],font:TNR,size:18,color:'55625A'})]})]});
   const header=new d.Header({children:[new d.Paragraph({alignment:d.AlignmentType.RIGHT,children:[run({t:REP_TITLE,sc:0},{size:18,it:true,color:'55625A'})]})]});
   const hs=(id_,name,sz)=>({id:id_,name,basedOn:'Normal',next:'Normal',quickFormat:true,run:{font:TNR,size:sz,bold:true,color:GREEN}});
   const doc=new d.Document({creator:'VanMaapan Forest Biomass & Carbon Estimator, ICAR-IISWC Research Centre, Datia',title:REP_TITLE,features:{updateFields:true},styles:{default:{document:{run:{font:TNR,size:24}}},paragraphStyles:[hs('Heading1','Heading 1',28),hs('Heading2','Heading 2',24)]},
@@ -2316,7 +2320,7 @@ $('#dlP').onclick=async()=>{if(!R){toast('No results yet.');return}if(!window.js
     toc.forEach(([t,l,pg])=>{if(ty>PH-M-6){tp++;doc.setPage(tp);ty=M+6}const ind=l===1?0:7;const fz=l===1?11.5:10.5;const st_=l===1?'bold':'normal';const ws=words(richAtoms(U(t)),st_,fz);const {lines:tl,sp:tsp}=layout(ws,W-20,fz);drawLine(tl[0][0],M+ind,ty,fz,tsp);doc.setFont('times',st_);doc.setFontSize(fz);const pn=String(pg);doc.text(pn,PW-M,ty,{align:'right'});
       const tw=tl[0][1],nw_=doc.getTextWidth(pn);doc.setFont('times','normal');const dot=doc.getTextWidth('.  ');let x=M+ind+tw+2;while(x<PW-M-nw_-3){doc.text('.',x,ty);x+=dot}doc.link(M,ty-4,W,5.5,{pageNumber:pg});ty+=l===1?6.4:5.4})}
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...G);doc.setLineWidth(0.3);doc.line(M,PH-15,PW-M,PH-15);
-    doc.setFont('times','normal');doc.setFontSize(9);doc.setTextColor(85,98,90);doc.text(`© © ${new Date().getFullYear()} ICAR-IISWC Research Centre, Datia  |  VanMaapan  |  ${id}`,M,PH-10);doc.text(`Page ${i} of ${n}`,PW-M,PH-10,{align:'right'});
+    doc.setFont('times','normal');doc.setFontSize(9);doc.setTextColor(85,98,90);doc.text(`© ${new Date().getFullYear()} ICAR-IISWC Research Centre, Datia  |  VanMaapan  |  ${id}`,M,PH-10);doc.text(`Page ${i} of ${n}`,PW-M,PH-10,{align:'right'});
     if(i>1){doc.setFont('times','italic');doc.text(REP_TITLE,PW-M,13,{align:'right'})}doc.setTextColor(0)}
   doc.setProperties({title:REP_TITLE,subject:'Report '+id,creator:'VanMaapan Forest Biomass & Carbon Estimator, ICAR-IISWC Research Centre, Datia, Madhya Pradesh'});
   saveFile(`biomass_carbon_report_${id}.pdf`,doc.output('blob'))};
@@ -2817,7 +2821,7 @@ function vmAddPhotos(list){let n=0;list.forEach(p=>{const k=vmPhKey(p),i=S.vgPho
   S.vgPhotos.sort((a,b)=>String(a.loc).localeCompare(String(b.loc),undefined,{numeric:true})||String(a.file).localeCompare(String(b.file)));vmPhDraw();return n}
 async function vmPhotoCanvas(p){const bm=await createImageBitmap(new Blob([p.buf],{type:'image/jpeg'})),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return c}
 function vmPhDraw(){const g=document.getElementById('vmPhG');if(!g)return;const n=S.vgPhotos.length;
-  document.getElementById('vmPhN').textContent=n?`(${n})`:'';document.getElementById('vmPhClr').hidden=!n;
+  document.getElementById('vmPhN').textContent=n?`(${n})`:'';document.getElementById('vmPhLayBox').hidden=n<2;document.getElementById('vmPhClr').hidden=!n;
   g.innerHTML=n?S.vgPhotos.map((p,i)=>`<figure><img alt="" data-i="${i}"><figcaption>${esc(p.loc||'')}<br><span>${esc(p.date||'')} ${esc((p.time||'').slice(0,5))}</span></figcaption><button type="button" class="x" data-rm="${i}" aria-label="Remove photo">×</button></figure>`).join(''):'<p class="hint" style="margin:0">No photos.</p>';
   g.querySelectorAll('img[data-i]').forEach(im=>{const p=S.vgPhotos[+im.dataset.i];if(!p.url)p.url=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));im.src=p.url});
   g.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.vgPhotos.splice(+b.dataset.rm,1);vmPhDraw()})}
@@ -2840,24 +2844,29 @@ window.addEventListener('message',e=>{if(!VG_ORIGINS.includes(e.origin))return;c
 const VMDIR=['north','north-east','east','south-east','south','south-west','west','north-west'];
 const vmView=p=>p.heading!=null?`view to the ${VMDIR[Math.round(p.heading/45)%8]} (${p.heading}°)`:'';
 const vmWhere=p=>[p.landuse?p.landuse.charAt(0).toLowerCase()+p.landuse.slice(1):'',p.place].filter(Boolean).join(', ');
-// caption: location, land use and place (district, state); no country
+// caption: "Plate 1. Field photographs of LOC-12 (agroforestry), Datia, Madhya Pradesh, 11 December 2026 (a–d)."
 const vmPlace=p=>{const a=String(p.place||'').split(',').map(t=>t.trim()).filter(Boolean);return (a.length>=3?a.slice(0,-1):a.filter(t=>t!=='India')).join(', ')};
-const vmCap=(n,p)=>`Plate ${n}. ${[p.loc,p.landuse?p.landuse.charAt(0).toLowerCase()+p.landuse.slice(1):'',vmPlace(p)].filter(Boolean).join(', ')}.`;
+const VMMON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const vmLongDate=d=>{const m=String(d||'').match(/(\d{1,2}) (\w{3}) (\d{4})/);if(!m)return d||'';const k=VMMON.findIndex(x=>x.startsWith(m[2]));return k<0?d:`${+m[1]} ${VMMON[k]} ${m[3]}`};
+const vmCap=(n,g)=>{const p=g[0],lu=p.landuse?` (${p.landuse.charAt(0).toLowerCase()+p.landuse.slice(1)})`:'',pl=vmPlace(p),days=[...new Set(g.map(x=>vmLongDate(x.date)).filter(Boolean))];
+  return `Plate ${n}. Field photograph${g.length>1?'s':''} of ${p.loc}${lu}${pl?`, ${pl}`:''}${days.length?`, ${days.join(' and ')}`:''}${g.length>1?` (a–${'abcd'[g.length-1]})`:''}.`};
 function vmReportPhotos(B,H1){const P=S.vgPhotos,lay=(document.getElementById('repPhLay')||{}).value||'collage';H1('Field photographs');let n=0;
-  if(lay==='single'){P.forEach(p=>{n++;B.push({t:'fig',photos:[p],cap:vmCap(n,p)})});return}
+  if(lay==='single'){P.forEach(p=>{n++;B.push({t:'fig',photos:[p],cap:vmCap(n,[p])})});return}
   // collage: photos of one location together, at most 4 to a plate
   const by={};P.forEach(p=>(by[p.loc]=by[p.loc]||[]).push(p));
-  Object.values(by).forEach(list=>{for(let k=0;k<list.length;k+=4){n++;B.push({t:'fig',photos:list.slice(k,k+4),cap:vmCap(n,list[k])})}})}
+  Object.values(by).forEach(list=>{for(let k=0;k<list.length;k+=4){n++;const g=list.slice(k,k+4);B.push({t:'fig',photos:g,cap:vmCap(n,g)})}})}
 async function vmBitmap(p){return createImageBitmap(new Blob([p.buf],{type:'image/jpeg'}))}
 // one photo, or a collage laid out in justified rows of two, each panel lettered (a), (b)…
 async function vmPhotoCanvas(arg){const ps=Array.isArray(arg)?arg:[arg];const bms=await Promise.all(ps.map(vmBitmap));
   if(bms.length===1){const c=document.createElement('canvas');c.width=bms[0].width;c.height=bms[0].height;c.getContext('2d').drawImage(bms[0],0,0);return c}
-  const TW=2400,gap=16,n=bms.length,ar=bms.map(b=>b.width/b.height);
-  // try the ways of splitting the photos into rows and keep the one closest to a 4:3 plate with no tiny row
-  const splits={2:[[2],[1,1]],3:[[3],[2,1],[1,2]],4:[[2,2],[4],[3,1],[1,3]]}[n]||[[n]];let best=null;
-  splits.forEach(sp=>{let i=0;const L=sp.map(k=>{const r=bms.slice(i,i+k),a=ar.slice(i,i+k).reduce((p,q)=>p+q,0);i+=k;return {r,h:(TW-gap*(k-1))/a}});
+  const TW=2400,gap=16;let bmsO=bms.slice();
+  // 4 photos: 2 × 2, pairing photos of similar shape so each row stays even
+  if(bmsO.length===4){const o=bmsO.map((b,i)=>({b,a:b.width/b.height})).sort((p,q)=>p.a-q.a);bmsO=[o[0].b,o[1].b,o[2].b,o[3].b]}
+  const n=bmsO.length,ar=bmsO.map(b=>b.width/b.height);
+  const splits={2:[[2]],3:[[2,1],[1,2],[3]],4:[[2,2]]}[n]||[[n]];let best=null;
+  splits.forEach(sp=>{let i=0;const L=sp.map(k=>{const r=bmsO.slice(i,i+k),a=ar.slice(i,i+k).reduce((p,q)=>p+q,0);i+=k;return {r,h:(TW-gap*(k-1))/a}});
     if(L.length>1){const mx=Math.max(...L.filter(l=>l.r.length>1).map(l=>l.h),0);if(mx)L.forEach(l=>{if(l.r.length===1)l.h=Math.min(l.h,mx)})}
-    const H=L.reduce((p,l)=>p+l.h,0)+gap*(L.length-1),sc=Math.abs(H/TW-0.75)+(Math.min(...L.map(l=>l.h))<TW*0.18?1:0)+(H>TW*1.25?1:0);if(!best||sc<best.sc)best={sc,L}});
+    const H=L.reduce((p,l)=>p+l.h,0)+gap*(L.length-1),sc=Math.abs(H/TW-0.75)+(Math.min(...L.map(l=>l.h))<TW*0.18?1:0);if(!best||sc<best.sc)best={sc,L}});
   const lay=best.L;
   const H=lay.reduce((a,l)=>a+l.h,0)+gap*(lay.length-1),c=document.createElement('canvas');c.width=TW;c.height=Math.round(H);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,TW,c.height);
   let y=0,k=0;lay.forEach(l=>{const ws=l.r.map(b=>b.width/b.height*l.h),tot=ws.reduce((a,b)=>a+b,0)+gap*(ws.length-1);let xx=(TW-tot)/2;
@@ -2865,6 +2874,10 @@ async function vmPhotoCanvas(arg){const ps=Array.isArray(arg)?arg:[arg];const bm
       x.fillStyle='rgba(255,255,255,.92)';x.fillRect(xx+fs*.5,y+fs*.5,tw+fs*.7,fs*1.4);x.fillStyle='#111';x.textBaseline='middle';x.fillText(L,xx+fs*.85,y+fs*1.2);xx+=ws[i]+gap});y+=l.h+gap});
   return c}
 vmPhDraw();
+
+// layout choice shown with the photos, kept in step with the report options
+document.querySelectorAll('input[name=vmPhLay]').forEach(r=>r.addEventListener('change',()=>{const s=document.getElementById('repPhLay');if(s)s.value=r.value}));
+document.getElementById('repPhLay')&&document.getElementById('repPhLay').addEventListener('change',e=>{const r=document.querySelector(`input[name=vmPhLay][value=${e.target.value}]`);if(r)r.checked=true});
 
 // ---------- routing ----------
 function route(){const h=location.hash.slice(1);let v='home';
