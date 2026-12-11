@@ -517,6 +517,12 @@ dialog.vmdlg::backdrop{background:#0008}
 .vmdlg table{width:100%;border-collapse:collapse;font-size:14px}.vmdlg td{padding:5px 4px;border-bottom:1px solid var(--line)}.vmdlg td.n{text-align:right}
 .vmdlg h4{margin:14px 0 4px;font:700 14px var(--body)}
 .vmdlg .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.vmphc{margin:12px 0 4px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.vmphh b{display:block;font-size:15px}.vmphh .hint{display:block;margin:2px 0 10px}
+.vmphg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:10px}
+.vmphg figure{margin:0;position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.vmphg img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.vmphg figcaption{font-size:12px;padding:4px 7px;line-height:1.3}.vmphg figcaption span{color:var(--muted)}
+.vmphg .x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:16px;line-height:1;cursor:pointer}
 </style>
 </head>
 <body>
@@ -646,6 +652,11 @@ dialog.vmdlg::backdrop{background:#0008}
         </div>
       </div>
       <div id="vgInfo"></div>
+      <div class="vmphc" id="vmPhCard">
+        <div class="vmphh"><b>Field photos <span id="vmPhN"></span></b><span class="hint">Stamped photos from VanGananaa. They arrive with the data, or add them here (choose them from the phone or computer). They go in the report under "Field photographs".</span></div>
+        <div class="vmphg" id="vmPhG"></div>
+        <div class="btns"><label class="btn sm" for="vmPhIn">Add photos</label><input type="file" id="vmPhIn" accept="image/jpeg,image/png" multiple hidden><button class="btn sm" type="button" id="vmPhClr" hidden>Remove all</button></div>
+      </div>
       <div class="status" id="status"></div>
 
       <h2 style="margin-top:14px">About your survey</h2>
@@ -789,6 +800,7 @@ dialog.vmdlg::backdrop{background:#0008}
               <label><input type="checkbox" data-sec="plots" checked> Appendix II: plot-level results</label>
               <label><input type="checkbox" data-sec="eco"> Ecological appendix (IVI, diversity)</label>
               <label><input type="checkbox" data-sec="sim"> Similarity matrices</label>
+              <label><input type="checkbox" data-sec="photos" checked> Field photographs</label>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;flex-basis:100%">
               <label class="fld" style="flex:1 1 200px">Researcher (optional)<input class="in" data-meta="researcher"></label>
@@ -1984,7 +1996,7 @@ function U(s){if(s==null||typeof s==='number')return s;return String(s).replace(
   .replace(/m²/g,'m^{2}').replace(/m³/g,'m^{3}').replace(/cm²/g,'cm^{2}').replace(/CO₂/g,'CO_{2}').replace(/R²/g,'R^{2}').replace(/(\d) (?=(Mg|m\^|trees|ha|cm|kg|g cm|%|plots?\b))/g,'$1 ')}
 
 // ---------- report model ----------
-const REPDEF={summary:{methods:false,figs:true,reg:false,plots:false,eco:false,sim:false},scientific:{methods:true,figs:true,reg:true,plots:true,eco:false,sim:false},comprehensive:{methods:true,figs:true,reg:true,plots:true,eco:true,sim:true}};
+const REPDEF={summary:{methods:false,figs:true,reg:false,plots:false,eco:false,sim:false,photos:true},scientific:{methods:true,figs:true,reg:true,plots:true,eco:false,sim:false,photos:true},comprehensive:{methods:true,figs:true,reg:true,plots:true,eco:true,sim:true,photos:true}};
 $('#repFmt').addEventListener('change',()=>{const d=REPDEF[$('#repFmt').value];$$('#repOpts [data-sec]').forEach(c=>c.checked=!!d[c.dataset.sec])});
 function repOpts(){const o={fmt:$('#repFmt').value,meta:{}};$$('#repOpts [data-sec]').forEach(c=>o[c.dataset.sec]=c.checked);$$('#repOpts [data-meta]').forEach(i=>{if(i.value.trim())o.meta[i.dataset.meta]=i.value.trim()});return o}
 function reportModel(opt){const B=[];let tn=0,fn=0,en=0,h1=0,h2=0;
@@ -2174,6 +2186,7 @@ function reportModel(opt){const B=[];let tn=0,fn=0,en=0,h1=0,h2=0;
     if(!S.hasH)L.push('Height was not measured; height-dependent equations could not be used.');
     BUL(L)}
   cite(REF_EXTRA.dataset);cite(REF_EXTRA.vanmaapan);if(S.vg)cite(REF_EXTRA.vangananaa);
+  if(opt.photos&&S.vgPhotos&&S.vgPhotos.length){vmReportPhotos(B,H1);if(!S.vg)cite(REF_EXTRA.vangananaa)}
   B.push({t:'h1',x:`${h1+1}. References`,lvl:1});B.push({t:'refs',a:[...usedRefs.values()].sort((a,b)=>a.localeCompare(b))});
   return B}
 
@@ -2192,7 +2205,7 @@ async function logoCanvas(){const img=document.querySelector('#orgLogo');if(!img
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);try{g.drawImage(img,0,0,w,h)}catch(e){return null}return c}
 const canvasPng=async c=>new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/png'))).arrayBuffer());
 const REP_TITLE='Vegetation Biomass and Carbon Stock Assessment Report';
-async function prepReport(){const opt=repOpts();const B=reportModel(opt);for(const b of B)if(b.t==='fig')b.canvas=await figCanvas(b.f.svg,16.5);return {opt,B,id:B[0].meta[0][1]}}
+async function prepReport(){const opt=repOpts();const B=reportModel(opt);for(const b of B)if(b.t==='fig')b.canvas=b.photo?await vmPhotoCanvas(b.photo):await figCanvas(b.f.svg,16.5);return {opt,B,id:B[0].meta[0][1]}}
 const isNumCell=v=>typeof v==='number'||/^-?[\d,]+(\.\d+)?( ± [\d,]+(\.\d+)?)?( †)?$/.test(String(v));
 const spCol=h=>/^(taxon|species|accepted name)/i.test(String(h));
 const isSp=v=>/^[A-Z][a-z]+ [a-z×]/.test(String(v??''))&&!/^(Other|Mean|Total)/.test(String(v));
@@ -2227,7 +2240,7 @@ $('#dlW').onclick=async()=>{if(!R){toast('No results yet.');return}if(!window.do
     else if(b.t==='eq')ch.push(new d.Paragraph({keepNext:true,keepLines:true,tabStops:[{type:d.TabStopType.CENTER,position:Math.round(TW/2)},{type:d.TabStopType.RIGHT,position:TW}],spacing:{before:80,after:120},children:[new d.TextRun({text:'\t',font:TNR}),...runs(b.x,{math:true}),new d.TextRun({text:`\t(${b.n})`,font:TNR,size:24})]}));
     else if(b.t==='bul')b.a.forEach(x=>ch.push(para(x,{bullet:{level:0},after:80,align:d.AlignmentType.JUSTIFIED})));
     else if(b.t==='tab'){ch.push(para(b.cap,{size:20,bold:true,before:200,after:80,keepNext:true}),tbl(b.a,b));ch.push(b.note?para(b.note,{size:18,before:60,after:200}):para('',{after:120}))}
-    else if(b.t==='fig'){const c=b.canvas;const w=560;ch.push(new d.Paragraph({keepNext:true,alignment:d.AlignmentType.CENTER,spacing:{before:160,after:80},children:[new d.ImageRun({data:await canvasPng(c),transformation:{width:w,height:Math.round(w*c.height/c.width)}})]}),para(b.cap,{size:20,after:240,align:d.AlignmentType.JUSTIFIED}))}
+    else if(b.t==='fig'){const c=b.canvas;const w=b.photo?Math.round(Math.min(560,620*c.width/c.height)):560;ch.push(new d.Paragraph({keepNext:true,alignment:d.AlignmentType.CENTER,spacing:{before:160,after:80},children:[new d.ImageRun({data:b.photo?new Uint8Array(b.photo.buf):await canvasPng(c),transformation:{width:w,height:Math.round(w*c.height/c.width)}})]}),para(b.cap,{size:20,after:240,align:d.AlignmentType.JUSTIFIED}))}
     else if(b.t==='refs')b.a.forEach(r=>ch.push(para(r,{after:100,indent:{left:567,hanging:567},size:22})))}
   const ft=(t)=>run({t,sc:0},{size:18,color:'55625A'});
   const footer=new d.Footer({children:[new d.Paragraph({alignment:d.AlignmentType.CENTER,children:[ft(`© © ${new Date().getFullYear()} ICAR-IISWC Research Centre, Datia  |  VanMaapan  |  ${id}  |  Page `),new d.TextRun({children:[d.PageNumber.CURRENT],font:TNR,size:18,color:'55625A'}),ft(' of '),new d.TextRun({children:[d.PageNumber.TOTAL_PAGES],font:TNR,size:18,color:'55625A'})]})]});
@@ -2777,6 +2790,54 @@ if(VM_HASHDATA){vmGotVG=Date.now();window.addEventListener('load',()=>setTimeout
     setTimeout(()=>{const t=document.getElementById('vgInfo');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})},300);
     toast(`Received ${V.locs.length} location${V.locs.length>1?'s':''} from VanGananaa. Check the survey details below, then press Next.`)}
   catch(x){vmGotVG=0;toast('Could not read the data from VanGananaa: '+x.message+'. Save the Excel file in VanGananaa and upload it here.')}},150))}
+
+// =============================================================
+// Field photos from VanGananaa: received with the data, or added by hand (stamp + EXIF read from the file).
+// Kept for this session only; they go into the report as "Field photographs".
+// =============================================================
+S.vgPhotos=S.vgPhotos||[];
+function vmExif(u8){const o={};try{if(u8[0]!==0xFF||u8[1]!==0xD8)return o;let i=2;
+  while(i<u8.length-4){if(u8[i]!==0xFF)break;const mk=u8[i+1],len=u8[i+2]<<8|u8[i+3];
+    if(mk===0xE1&&u8[i+4]===0x45&&u8[i+5]===0x78&&u8[i+6]===0x69&&u8[i+7]===0x66){const t=i+10,le=u8[t]===0x49;
+      const g16=p=>le?u8[t+p]|u8[t+p+1]<<8:u8[t+p]<<8|u8[t+p+1],g32=p=>(le?(u8[t+p]|u8[t+p+1]<<8|u8[t+p+2]<<16|u8[t+p+3]<<24):(u8[t+p]<<24|u8[t+p+1]<<16|u8[t+p+2]<<8|u8[t+p+3]))>>>0;
+      const rd=off=>{const n=g16(off),r={};for(let k=0;k<n;k++){const e=off+2+k*12,tag=g16(e),ty=g16(e+2),cnt=g32(e+4),sz={1:1,2:1,3:2,4:4,5:8}[ty]||1,vo=cnt*sz>4?g32(e+8):e+8;
+        if(ty===2){let s='';for(let q=0;q<cnt-1;q++)s+=String.fromCharCode(u8[t+vo+q]);r[tag]=s}
+        else if(ty===5){const a=[];for(let q=0;q<cnt;q++){const d=g32(vo+q*8+4);a.push(d?g32(vo+q*8)/d:0)}r[tag]=a}
+        else if(ty===3)r[tag]=g16(vo);else if(ty===4)r[tag]=g32(vo);else r[tag]=u8[t+vo]}return r};
+      const z=rd(g32(4));o.desc=z[0x010E];o.artist=z[0x013B];o.dt=z[0x0132];
+      if(z[0x8769]){const ex=rd(z[0x8769]);o.dt=ex[0x9003]||o.dt}
+      if(z[0x8825]){const g=rd(z[0x8825]),dd=a=>a&&a.length===3?a[0]+a[1]/60+a[2]/3600:null;const la=dd(g[2]),lo=dd(g[4]);
+        if(la!=null&&lo!=null){o.lat=+(g[1]==='S'?-la:la).toFixed(6);o.lon=+(g[3]==='W'?-lo:lo).toFixed(6)}
+        if(g[6])o.alt=Math.round(g[6][0]*(g[5]===1?-1:1));if(g[0x11])o.heading=Math.round(g[0x11][0]);if(g[0x1F])o.acc=Math.round(g[0x1F][0])}
+      break}
+    i+=2+len}}catch(e){}return o}
+const vmPhKey=p=>p.file;
+function vmAddPhotos(list){let n=0;list.forEach(p=>{const k=vmPhKey(p),i=S.vgPhotos.findIndex(q=>vmPhKey(q)===k);if(i>=0)S.vgPhotos[i]=p;else{S.vgPhotos.push(p);n++}});
+  S.vgPhotos.sort((a,b)=>String(a.loc).localeCompare(String(b.loc),undefined,{numeric:true})||String(a.file).localeCompare(String(b.file)));vmPhDraw();return n}
+async function vmPhotoCanvas(p){const bm=await createImageBitmap(new Blob([p.buf],{type:'image/jpeg'})),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return c}
+function vmPhDraw(){const g=document.getElementById('vmPhG');if(!g)return;const n=S.vgPhotos.length;
+  document.getElementById('vmPhN').textContent=n?`(${n})`:'';document.getElementById('vmPhClr').hidden=!n;
+  g.innerHTML=n?S.vgPhotos.map((p,i)=>`<figure><img alt="" data-i="${i}"><figcaption>${esc(p.loc||'')}<br><span>${esc(p.date||'')} ${esc((p.time||'').slice(0,5))}</span></figcaption><button type="button" class="x" data-rm="${i}" aria-label="Remove photo">×</button></figure>`).join(''):'<p class="hint" style="margin:0">No photos.</p>';
+  g.querySelectorAll('img[data-i]').forEach(im=>{const p=S.vgPhotos[+im.dataset.i];if(!p.url)p.url=URL.createObjectURL(new Blob([p.buf],{type:'image/jpeg'}));im.src=p.url});
+  g.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.vgPhotos.splice(+b.dataset.rm,1);vmPhDraw()})}
+async function vmPhFromFile(f){const raw=new Uint8Array(await f.arrayBuffer()),ex=vmExif(raw);
+  const bm=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  const b=await new Promise(z=>c.toBlob(z,'image/jpeg',.85));
+  const fm=f.name.match(/^(.+?)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/),dt=ex.dt&&ex.dt.match(/(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],D=dt||(fm&&[0,fm[2],fm[3],fm[4],fm[5],fm[6],fm[7]]);
+  const loc=(ex.desc&&ex.desc.split(' - ')[0])||(fm&&fm[1].replace(/_/g,' '))||f.name.replace(/\.[^.]+$/,'');
+  return {file:f.name,loc,date:D?`${+D[3]} ${MON[+D[2]-1]} ${D[1]}`:'',time:D?`${D[4]}:${D[5]}:${D[6]}`:'',lat:ex.lat??null,lon:ex.lon??null,acc:ex.acc??null,alt:ex.alt??null,heading:ex.heading??null,place:'',w:c.width,h:c.height,buf:await b.arrayBuffer()}}
+document.getElementById('vmPhIn')&&document.getElementById('vmPhIn').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;toast(`Reading ${fs.length} photo${fs.length>1?'s':''}…`);
+  const out=[];for(const f of fs){try{out.push(await vmPhFromFile(f))}catch(x){}}const n=vmAddPhotos(out);toast(`${out.length} photo${out.length===1?'':'s'} added${out.length-n?` (${out.length-n} replaced)`:''}. They will appear in the report.`)});
+document.getElementById('vmPhClr')&&(document.getElementById('vmPhClr').onclick=()=>{S.vgPhotos=[];vmPhDraw()});
+window.addEventListener('message',e=>{if(!VG_ORIGINS.includes(e.origin))return;const m=e.data||{};if(m.type!=='vg-photos'||!Array.isArray(m.photos))return;
+  const ok=m.photos.filter(p=>p&&p.buf&&p.buf.byteLength>1000&&p.buf.byteLength<8e6).slice(0,300).map(p=>({file:String(p.file||'photo.jpg').slice(0,120),loc:String(p.loc||'').slice(0,80),date:String(p.date||'').slice(0,20),time:String(p.time||'').slice(0,12),
+    lat:typeof p.lat==='number'?p.lat:null,lon:typeof p.lon==='number'?p.lon:null,acc:typeof p.acc==='number'?p.acc:null,alt:typeof p.alt==='number'?p.alt:null,heading:typeof p.heading==='number'?p.heading:null,place:String(p.place||'').slice(0,120),w:p.w,h:p.h,buf:p.buf}));
+  vmAddPhotos(ok);try{e.source.postMessage({type:'vm-photos',n:ok.length},e.origin)}catch(x){}if(ok.length)toast(`${ok.length} field photo${ok.length>1?'s':''} received from VanGananaa.`)});
+function vmReportPhotos(B,H1){const P=S.vgPhotos;H1('Field photographs');
+  B.push({t:'p',x:`${P.length} field photograph${P.length>1?'s were':' was'} taken at the sampled locations with VanGananaa (ICAR-IISWC, 2026). Each photograph carries its location, coordinates, date and time printed on the image and stored in the file.`});
+  P.forEach((p,i)=>B.push({t:'fig',photo:p,cap:`Plate ${i+1}. ${p.loc}${p.date?`, ${p.date}`:''}${p.time?`, ${p.time.slice(0,5)}`:''}${p.lat!=null?` (${Math.abs(p.lat).toFixed(5)}° ${p.lat>=0?'N':'S'}, ${Math.abs(p.lon).toFixed(5)}° ${p.lon>=0?'E':'W'})`:''}${p.heading!=null?`; camera facing ${p.heading}°`:''}.`}))}
+vmPhDraw();
 
 // ---------- routing ----------
 function route(){const h=location.hash.slice(1);let v='home';
